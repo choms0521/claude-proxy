@@ -59,15 +59,27 @@
       "name": "Gemini (CLIProxyAPI / Antigravity)",
       "baseUrl": "${CLIPROXY_BASE_URL:-http://127.0.0.1:8317}",
       "apiKey": "${CLIPROXY_KEY}",
-      "modelMapping": "gemini-pro-agent",
+      "modelMapping": "gemini-pro-orchestrator-argon",
       "models": [
         {
-          "id": "gemini-pro-agent",
-          "label": "Gemini 3.1 Pro (High)"
+          "id": "gemini-pro-orchestrator-argon",
+          "label": "Gemini Pro Orchestrator Argon"
         },
         {
           "id": "gemini-3-flash",
           "label": "Gemini 3 Flash"
+        },
+        {
+          "id": "gemini-4-carbon-high",
+          "label": "Gemini 4 Carbon (High)"
+        },
+        {
+          "id": "gemini-4-neon-high",
+          "label": "Gemini 4 Neon (High)"
+        },
+        {
+          "id": "gemini-4-hydrogen-high",
+          "label": "Gemini 4 Hydrogen (High)"
         }
       ]
     },
