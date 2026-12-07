@@ -126,7 +126,7 @@ docker compose up -d --force-recreate --no-deps router
 
 ## Claude Code 업데이트 감지
 
-Claude Code가 업데이트되면 시스템 프롬프트가 바뀌어, CLIProxyAPI `config.yaml`의 `antigravity.sensitive-patterns-replace` 규칙이 더는 맞지 않을 수 있다. 이 경우 Antigravity가 가짜 `429 RESOURCE_EXHAUSTED`로 요청을 거절한다. 실행기는 `claude`를 띄우기 직전에 `src/prompt-watch.js`를 백그라운드로 시작해 이를 감지한다. 터미널에는 아무것도 쓰지 않고 실행을 막지도 않는다.
+Claude Code가 업데이트되면 시스템 프롬프트가 바뀌어, `antigravity.sensitive-patterns-replace` 규칙(`cliproxy/antigravity-rules.yaml`)이 더는 맞지 않을 수 있다. 이 경우 Antigravity가 가짜 `429 RESOURCE_EXHAUSTED`로 요청을 거절한다. 실행기는 `claude`를 띄우기 직전에 `src/prompt-watch.js`를 백그라운드로 시작해 이를 감지한다. 터미널에는 아무것도 쓰지 않고 실행을 막지도 않는다.
 
 동작 순서는 다음과 같다.
 
@@ -152,6 +152,8 @@ Claude Code가 업데이트되면 시스템 프롬프트가 바뀌어, CLIProxyA
 끄려면 `CLAUDE_PROXY_PROMPT_WATCH=0`을 설정한다. 환경변수로는 `CLAUDE_BIN`(감시할 `claude` 경로), `CLAUDE_PROXY_NOTIFY_BIN`(알림 명령, 테스트용)을 바꿀 수 있다.
 
 한계: 감시기가 보는 것은 `claude -p` 프롬프트뿐이다. 대화형 세션과 서브에이전트의 프롬프트는 캡처하지 않는다.
+
+규칙을 고칠 때는 `config.yaml`을 직접 편집하지 않고 `cliproxy/antigravity-rules.yaml`을 고친 뒤 `npm run apply-antigravity-rules`를 실행한다. 자세한 절차는 [Gemini 설정 문서](gemini-setup.md#claude-code가-업데이트될-때)를 본다.
 
 ## 테스트
 

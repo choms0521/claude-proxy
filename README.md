@@ -116,6 +116,8 @@ Gemini는 같은 CLIProxyAPI에 Google 계정의 Antigravity OAuth 로그인을 
 
 [Gemini 구독 계정 연결](docs/gemini-setup.md)에서 계정 조건, 제삼자 OAuth 접근 제한 신고, 로그인 명령, 모델 목록 확인 순서로 설정한다. 구독만으로 모든 모델 접근 권한이나 무제한 사용이 보장되지는 않는다. 실제 Google 로그인은 사용자가 직접 한다.
 
+Claude Code 시스템 프롬프트 치환 규칙은 `cliproxy/antigravity-rules.yaml`에서 관리한다. 저장소를 받은 컴퓨터에서 `npm run apply-antigravity-rules`를 실행하면 CLIProxyAPI의 `config.yaml`에 반영된다(`--check`로 확인만 할 수 있다).
+
 ## 사용법
 
 ### Proxy 시작

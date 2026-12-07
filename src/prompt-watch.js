@@ -175,7 +175,7 @@ function buildNotice({ version, status, httpStatus, diffPath, message }) {
     'changed-unverified': 'CLIPROXY_KEY가 없어 Antigravity 프로브를 보내지 못했다',
     error: `프롬프트 점검 중 오류가 났다(${message})`,
   }[status]
-  return `Claude Code ${version} 시스템 프롬프트가 바뀌었고 ${why}. 차이: ${diffPath}. ${DOC_HINT}를 참고해 config.yaml 규칙을 고친다.`
+  return `Claude Code ${version} 시스템 프롬프트가 바뀌었고 ${why}. 차이: ${diffPath}. ${DOC_HINT}를 참고해 cliproxy/antigravity-rules.yaml을 고치고 npm run apply-antigravity-rules를 실행한다.`
 }
 
 async function record(info) {
