@@ -159,7 +159,7 @@ curl -s http://localhost:3456/admin/status | jq .
 
 ### `/model`에서 GPT·Gemini 모델 선택
 
-`bin/claude-proxy`로 실행하면 `/model` 목록에 설정된 백엔드의 모델 행이 추가된다. 예제 설정에는 `GPT-6 Astra`, `GPT-5.5`, `Gemini 3.1 Pro (High)`, `Gemini 3 Flash`가 있다. 위 2단계의 `ANTHROPIC_BASE_URL=... claude` alias는 실행기를 거치지 않으므로 이 행이 나타나지 않는다. alias를 쓰려면 `alias claude-proxy='<저장소 경로>/bin/claude-proxy'`처럼 실행기를 가리키게 한다. 행을 고른 뒤 **Enter가 아니라 `s`** 를 눌러 이 세션에만 적용한다. Enter는 모든 세션의 기본 모델로 저장하므로 라우터를 거치지 않는 일반 `claude`가 깨진다.
+`bin/claude-proxy`로 실행하면 `/model` 목록에 설정된 백엔드의 모델 행이 추가된다. 예제 설정에는 `GPT-6 Astra`, `GPT-5.5`, `Gemini Pro Orchestrator Argon`, `Gemini 3 Flash` 등이 있다. 위 2단계의 `ANTHROPIC_BASE_URL=... claude` alias는 실행기를 거치지 않으므로 이 행이 나타나지 않는다. alias를 쓰려면 `alias claude-proxy='<저장소 경로>/bin/claude-proxy'`처럼 실행기를 가리키게 한다. 행을 고른 뒤 **Enter가 아니라 `s`** 를 눌러 이 세션에만 적용한다. Enter는 모든 세션의 기본 모델로 저장하므로 라우터를 거치지 않는 일반 `claude`가 깨진다.
 
 GPT·Gemini 모델을 고른 세션의 요청은 body의 `model`에 따라 해당 백엔드로 간다. `/switch-backend`는 필요 없다. Claude Code가 백그라운드로 보내는 Haiku 요청은 계속 활성 백엔드(기본값 Claude)로 간다. `/switch-backend`는 `claude-*` 요청 전체를 minimax, kimi 같은 백엔드로 전역 전환할 때 쓴다. 자세한 내용은 [docs/launcher.md](docs/launcher.md)를 본다.
 

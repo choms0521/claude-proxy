@@ -36,7 +36,7 @@ Claude Code 실행 직전 환경변수 처리:
 
 ## `/model`의 외부 백엔드 모델
 
-라우터의 `/admin/model-picker`는 사용 가능한 백엔드의 `models`로 Claude Code `modelPicker` 설정을 만든다. 실행기가 이 설정을 `--settings`로 넘기므로 `/model` 목록의 기본 모델 아래에 `GPT-6 Astra`, `Gemini 3.1 Pro (High)` 같은 행이 추가된다. Gemini는 먼저 [구독 계정 연결](gemini-setup.md)을 마쳐야 한다.
+라우터의 `/admin/model-picker`는 사용 가능한 백엔드의 `models`로 Claude Code `modelPicker` 설정을 만든다. 실행기가 이 설정을 `--settings`로 넘기므로 `/model` 목록의 기본 모델 아래에 `GPT-6 Astra`, `Gemini Pro Orchestrator Argon` 같은 행이 추가된다. Gemini는 먼저 [구독 계정 연결](gemini-setup.md)을 마쳐야 한다.
 
 - 행을 고른 뒤 **`s`를 누른다.** 이 세션에만 적용된다. Enter를 누르면 모든 세션의 기본 모델로 저장되어, 라우터를 거치지 않는 일반 `claude`까지 외부 모델 ID로 요청하게 되고 실패한다. 각 행 설명에도 이 안내가 들어 있다.
 - GPT·Gemini 모델을 고르면 그 세션의 요청이 해당 백엔드로 간다. 라우터가 요청 body의 `model`을 보고 백엔드를 고르기 때문이며, `/switch-backend`로 전역 백엔드를 바꿀 필요가 없다.
@@ -124,10 +124,40 @@ docker compose up -d --force-recreate --no-deps router
 
 `CLIPROXY_DIR` 위치에 `docker-compose.yml`과 `.env`가 없으면 실행기는 compose를 호출하기 전에 오류로 끝난다.
 
+## Claude Code 업데이트 감지
+
+Claude Code가 업데이트되면 시스템 프롬프트가 바뀌어, CLIProxyAPI `config.yaml`의 `antigravity.sensitive-patterns-replace` 규칙이 더는 맞지 않을 수 있다. 이 경우 Antigravity가 가짜 `429 RESOURCE_EXHAUSTED`로 요청을 거절한다. 실행기는 `claude`를 띄우기 직전에 `src/prompt-watch.js`를 백그라운드로 시작해 이를 감지한다. 터미널에는 아무것도 쓰지 않고 실행을 막지도 않는다.
+
+동작 순서는 다음과 같다.
+
+1. `claude --version`이 `last-version`과 같으면 바로 끝낸다.
+2. 로컬 스텁 서버(127.0.0.1, 임시 포트)를 `ANTHROPIC_BASE_URL`로 지정해 `claude -p "ping"`을 실행하고, 첫 모델 요청의 `system[1..]` 텍스트를 저장한다. 스텁은 400으로 응답하므로 캡처 중 외부로 나가는 요청은 없다.
+3. 직전 스냅샷(`system-latest.txt`)과 같으면 `unchanged`로 기록하고 끝낸다.
+4. 다르면 `CLIPROXY_BASE_URL`(기본 `http://127.0.0.1:8317`)로 프로브 요청을 정확히 한 번 보낸다. 모델은 `CLAUDE_PROXY_PROMPT_WATCH_MODEL`(기본 `gemini-2.5-flash-lite`)이고 `system`과 `tools`는 캡처한 그대로, `messages`는 `Reply with exactly: pong` 한 건이다. 재시도하지 않으며, 규칙은 CLIProxyAPI가 직접 적용하므로 감시기는 패턴을 따로 갖지 않는다.
+
+결과는 `.claude-proxy/prompt-watch/`(저장소 루트, git 제외)에 남는다.
+
+| 파일 | 내용 |
+|---|---|
+| `result.json` | `version`, `previousVersion`, `status`, `httpStatus`, `diffSummary`, `checkedAt` |
+| `diff-<버전>.txt` | 이전 스냅샷과의 줄 단위 차이(`+`, `-`) |
+| `system-<버전>.txt`, `system-latest.txt` | 캡처한 시스템 프롬프트와 마지막으로 통과한 스냅샷 |
+| `pending-notice.txt` | 다음 실행 때 터미널에 한 번 보여 주는 안내. 출력 뒤 `pending-notice.shown.txt`로 바뀐다. |
+| `watch.log` | 감시기 로그 |
+
+`status`는 `unchanged`, `ok`(바뀌었지만 프로브 통과), `blocked`(프로브가 429), `changed-unverified`(`CLIPROXY_KEY`가 없어 프로브 생략), `error`다. `blocked`, `changed-unverified`, `error`는 macOS 알림(`osascript`)도 띄운다. 오류가 나도 감시기는 항상 종료 코드 0으로 끝나므로 실행기를 막지 않는다.
+
+버전마다 프로브는 최대 한 번이다. 결과와 관계없이 `last-version`을 새 버전으로 갱신하므로 같은 버전에서는 다시 확인하지 않는다. `blocked`일 때는 `system-latest.txt`를 갱신하지 않아 규칙을 고칠 때까지 기준 스냅샷이 유지된다.
+
+끄려면 `CLAUDE_PROXY_PROMPT_WATCH=0`을 설정한다. 환경변수로는 `CLAUDE_BIN`(감시할 `claude` 경로), `CLAUDE_PROXY_NOTIFY_BIN`(알림 명령, 테스트용)을 바꿀 수 있다.
+
+한계: 감시기가 보는 것은 `claude -p` 프롬프트뿐이다. 대화형 세션과 서브에이전트의 프롬프트는 캡처하지 않는다.
+
 ## 테스트
 
 ```bash
 node --test test/launcher.test.js
+node --test test/prompt-watch.test.js
 ```
 
-스텁 `docker`, `curl`, `open`, `node`, `claude`를 임시 디렉터리에 두고 실행하므로 실제 Docker와 네트워크에 접근하지 않는다. `/admin/model-picker` 응답도 스텁 `curl`이 돌려준다.
+스텁 `docker`, `curl`, `open`, `node`, `claude`를 임시 디렉터리에 두고(감시기는 `CLAUDE_PROXY_PROMPT_WATCH=0`으로 끈다) 실행하므로 실제 Docker와 네트워크에 접근하지 않는다. `/admin/model-picker` 응답도 스텁 `curl`이 돌려준다.

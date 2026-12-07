@@ -8,8 +8,9 @@ import { buildModelPicker } from '../src/admin.js'
 import { createServer } from '../src/server.js'
 
 const EXAMPLE_PATH = fileURLToPath(new URL('../config.example.json', import.meta.url))
-const PRO_MODEL = 'gemini-pro-agent'
+const PRO_MODEL = 'gemini-pro-orchestrator-argon'
 const FLASH_MODEL = 'gemini-3-flash'
+const GEMINI_4_MODELS = ['gemini-4-carbon-high', 'gemini-4-neon-high', 'gemini-4-hydrogen-high']
 const PROXY_KEY = 'test-local-proxy-key'
 const CLIENT_HEADERS = {
   'content-type': 'application/json',
@@ -109,19 +110,32 @@ const message = (model, extra = {}) => ({
 test('the example routes Gemini models without changing the default Claude or GPT routes', () => {
   const state = loadExample()
 
-  assert.equal(selectBackend(state, PRO_MODEL).backend.id, 'gemini')
-  assert.equal(selectBackend(state, FLASH_MODEL).backend.id, 'gemini')
+  for (const id of [PRO_MODEL, FLASH_MODEL, ...GEMINI_4_MODELS]) {
+    const selected = selectBackend(state, id)
+    assert.equal(selected.backend.id, 'gemini')
+    assert.equal(selected.matchedModel, id)
+  }
   assert.equal(selectBackend(state, 'gpt-6-astra').backend.id, 'gpt')
   assert.equal(selectBackend(state, 'claude-sonnet-5-5').backend.id, 'claude')
   assert.equal(state.activeBackend, 'claude')
 })
 
-test('the example exposes both Gemini subscription models in the session picker', () => {
+test('the example exposes the Gemini subscription models in the session picker', () => {
   const { modelPicker } = buildModelPicker(loadExample())
 
   const gemini = modelPicker.options.filter((option) => option.model.startsWith('gemini'))
-  assert.deepEqual(gemini.map((option) => option.model), [PRO_MODEL, FLASH_MODEL])
-  assert.deepEqual(gemini.map((option) => option.label), ['Gemini 3.1 Pro (High)', 'Gemini 3 Flash'])
+  assert.deepEqual(gemini.map((option) => option.model), [
+    PRO_MODEL,
+    FLASH_MODEL,
+    ...GEMINI_4_MODELS,
+  ])
+  assert.deepEqual(gemini.map((option) => option.label), [
+    'Gemini Pro Orchestrator Argon',
+    'Gemini 3 Flash',
+    'Gemini 4 Carbon (High)',
+    'Gemini 4 Neon (High)',
+    'Gemini 4 Hydrogen (High)',
+  ])
   assert.ok(gemini.every((option) => option.description.includes('press s')))
   assert.ok(modelPicker.options.some((option) => option.model === 'gpt-6-astra'))
 })
