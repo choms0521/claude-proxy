@@ -77,6 +77,7 @@ touch "$STUB_DIR/engine_up"
 `,
   node: `#!/bin/sh
 echo "node $*" >> "$STUB_DIR/calls.log"
+case "$1" in *prompt-watch.js) exit 0 ;; esac
 if [ "$STUB_NODE_HEALTHY" = 1 ]; then echo 200 > "$STUB_DIR/code_router"; fi
 while :; do sleep 1; done
 `,
@@ -174,6 +175,7 @@ function setup({
     CLAUDE_PROXY_POLL_INTERVAL: '0.05',
     CLAUDE_PROXY_DOCKER_TIMEOUT: '5',
     CLAUDE_PROXY_READY_TIMEOUT: '5',
+    CLAUDE_PROXY_PROMPT_WATCH: '0',
   }
   const pickerFile = join(repo, '.claude-proxy', 'model-picker.json')
   return { base, repo, state, env, pickerFile, link: join(base, 'link', 'claude-proxy') }
@@ -639,4 +641,43 @@ test('rejects an unknown mode before touching Docker', () => {
 
 test.after(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true })
+})
+
+test('prints a pending prompt-watch notice once and renames it', () => {
+  const ctx = setup()
+  const dir = join(ctx.repo, '.claude-proxy', 'prompt-watch')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'pending-notice.txt'), 'Claude Code 9.9.9 시스템 프롬프트가 바뀌었다.\n')
+  const r = run(ctx)
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stderr, /claude-proxy: Claude Code 9\.9\.9 시스템 프롬프트가 바뀌었다\./)
+  assert.ok(!existsSync(join(dir, 'pending-notice.txt')))
+  assert.ok(existsSync(join(dir, 'pending-notice.shown.txt')))
+  assert.ok(!r.calls.some((c) => c.includes('prompt-watch.js')))
+  const again = run(ctx)
+  assert.ok(!again.stderr.includes('9.9.9'))
+})
+
+test('starts the prompt watcher in the background unless disabled', async () => {
+  const ctx = setup()
+  const r = run(ctx, [], { CLAUDE_PROXY_PROMPT_WATCH: '1' })
+  assert.equal(r.status, 0, r.stderr)
+  const watchLog = join(ctx.repo, '.claude-proxy', 'prompt-watch', 'watch.log')
+  for (let i = 0; i < 50 && !existsSync(watchLog); i += 1) await new Promise((res) => setTimeout(res, 50))
+  assert.ok(existsSync(watchLog))
+  let calls = []
+  for (let i = 0; i < 50 && calls.length === 0; i += 1) {
+    await new Promise((res) => setTimeout(res, 50))
+    const file = join(ctx.state, 'calls.log')
+    calls = existsSync(file) ? readFileSync(file, 'utf-8').split('\n').filter((c) => c.includes('prompt-watch.js')) : []
+  }
+  assert.deepEqual(calls, [`node ${ctx.repo}/src/prompt-watch.js`])
+  assert.doesNotMatch(r.stderr, /prompt-watch/)
+})
+
+test('CLAUDE_PROXY_PROMPT_WATCH=0 does not start the watcher', () => {
+  const ctx = setup()
+  const r = run(ctx)
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(!r.calls.some((c) => c.includes('prompt-watch.js')))
 })

@@ -319,6 +319,23 @@ fetch_model_picker() {
   return "$ok"
 }
 
+# Prints a notice left by the last background prompt check (once), then
+# starts the next check fully detached. The check never blocks or writes to
+# the terminal. See docs/launcher.md.
+prompt_watch() {
+  local dir="$PICKER_DIR/prompt-watch" notice
+  notice="$dir/pending-notice.txt"
+  if [ -f "$notice" ]; then
+    log "$(cat "$notice")"
+    mv -f "$notice" "$dir/pending-notice.shown.txt" 2>/dev/null || true
+  fi
+  [ "${CLAUDE_PROXY_PROMPT_WATCH:-1}" = 0 ] && return 0
+  mkdir -p "$dir" 2>/dev/null || return 0
+  (cd "$ROOT" && CLAUDE_BIN="$CLAUDE_BIN" exec perl -MPOSIX -e 'POSIX::setsid() or die "setsid: $!\n"; exec @ARGV or die "exec: $!\n"' \
+    "$NODE_BIN" "$ROOT/src/prompt-watch.js") </dev/null >>"$dir/watch.log" 2>&1 &
+  return 0
+}
+
 exec_claude() {
   # Model and token overrides from other launchers (for example a GPT-only
   # alias) must not leak into the switchable router path.
@@ -347,6 +364,7 @@ main() {
   ensure_docker
   ensure_cliproxy
   ensure_router
+  prompt_watch
   exec_claude "$@"
 }
 
