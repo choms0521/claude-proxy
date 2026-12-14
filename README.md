@@ -161,7 +161,7 @@ curl -s http://localhost:3456/admin/status | jq .
 
 ### `/model`에서 GPT·Gemini 모델 선택
 
-`bin/claude-proxy`로 실행하면 `/model` 목록에 설정된 백엔드의 모델 행이 추가된다. 예제 설정에는 `GPT-6 Astra`, `GPT-5.5`, `Gemini Pro Orchestrator Argon`, `Gemini 3 Flash` 등이 있다. 위 2단계의 `ANTHROPIC_BASE_URL=... claude` alias는 실행기를 거치지 않으므로 이 행이 나타나지 않는다. alias를 쓰려면 `alias claude-proxy='<저장소 경로>/bin/claude-proxy'`처럼 실행기를 가리키게 한다. 행을 고른 뒤 **Enter가 아니라 `s`** 를 눌러 이 세션에만 적용한다. Enter는 모든 세션의 기본 모델로 저장하므로 라우터를 거치지 않는 일반 `claude`가 깨진다.
+`bin/claude-proxy`로 실행하면 `/model` 목록에 설정된 백엔드의 모델 행이 추가된다. 예제 설정에는 `GPT-6.3 Astra`, `GPT-6.2 Sol`, `Gemini Pro Orchestrator Argon`, `Gemini 3 Flash` 등이 있다. 위 2단계의 `ANTHROPIC_BASE_URL=... claude` alias는 실행기를 거치지 않으므로 이 행이 나타나지 않는다. alias를 쓰려면 `alias claude-proxy='<저장소 경로>/bin/claude-proxy'`처럼 실행기를 가리키게 한다. 행을 고른 뒤 **Enter가 아니라 `s`** 를 눌러 이 세션에만 적용한다. Enter는 모든 세션의 기본 모델로 저장하므로 라우터를 거치지 않는 일반 `claude`가 깨진다.
 
 GPT·Gemini 모델을 고른 세션의 요청은 body의 `model`에 따라 해당 백엔드로 간다. `/switch-backend`는 필요 없다. Claude Code가 백그라운드로 보내는 Haiku 요청은 계속 활성 백엔드(기본값 Claude)로 간다. `/switch-backend`는 `claude-*` 요청 전체를 minimax, kimi 같은 백엔드로 전역 전환할 때 쓴다. 자세한 내용은 [docs/launcher.md](docs/launcher.md)를 본다.
 
@@ -208,8 +208,8 @@ GPT·Gemini 모델을 고른 세션의 요청은 body의 `model`에 따라 해�
       "baseUrl": "${CLIPROXY_BASE_URL:-http://127.0.0.1:8317}",
       "apiKey": "${CLIPROXY_KEY}",
       "models": [
-        { "id": "gpt-6-astra", "label": "GPT-6 Astra" },
-        { "id": "gpt-5.5", "label": "GPT-5.5" }
+        { "id": "gpt-6.3-astra", "label": "GPT-6.3 Astra" },
+        { "id": "gpt-6.2-sol", "label": "GPT-6.2 Sol" }
       ]
     }
   }
@@ -236,7 +236,7 @@ GPT·Gemini 모델을 고른 세션의 요청은 body의 `model`에 따라 해�
 
 필수 환경변수가 없다고 해서 라우터 전체가 기동에 실패하지는 않는다(관용적 평가: 설정 로딩 시점에 백엔드별로 판정하며, 실패한 백엔드만 사용 불가로 표시하고 나머지는 정상 동작). 대신 그 백엔드는 `/admin/status`에서 `available: false`와 `unavailableReason`으로 표시되고, `/admin/switch`가 해당 백엔드로의 전환을 거부한다. 단, `config.json`의 기본 `activeBackend` 자체가 사용 불가 상태이면 그때는 라우터 기동이 명확한 오류 메시지와 함께 실패한다. `unavailableReason`에는 환경변수 이름만 담기며 실제 키 값은 절대 포함되지 않는다. 빈 문자열(`""`)로 설정된 환경변수는 미설정과 동일하게 취급한다(셸의 `${VAR:-default}` 관례와 동일).
 
-`gpt` 백엔드(CLIProxyAPI 연동)는 `CLIPROXY_KEY` 환경변수가 설정되어 있어야 사용 가능하다. `CLIPROXY_BASE_URL`은 생략하면 `http://127.0.0.1:8317`을 기본값으로 쓴다. `modelMapping`을 지정하지 않으므로 Claude Code가 보내는 `claude-*` 모델 ID가 그대로 전달되며, 티어별 매핑은 CLIProxyAPI 쪽 alias 설정이 담당한다. `models`에 적은 `gpt-6-astra`, `gpt-5.5`는 CLIProxyAPI alias 표의 `fork: true` 설정 덕분에 원래 이름 그대로도 받아들여진다. `forwardClientAuth`도 지정하지 않아 Claude OAuth 토큰이 전달되지 않고, 라우터가 주입하는 `x-api-key`만 CLIProxyAPI로 전달된다.
+`gpt` 백엔드(CLIProxyAPI 연동)는 `CLIPROXY_KEY` 환경변수가 설정되어 있어야 사용 가능하다. `CLIPROXY_BASE_URL`은 생략하면 `http://127.0.0.1:8317`을 기본값으로 쓴다. `modelMapping`을 지정하지 않으므로 Claude Code가 보내는 `claude-*` 모델 ID가 그대로 전달되며, 티어별 매핑은 CLIProxyAPI 쪽 alias 설정이 담당한다. `models`에 적은 `gpt-6.3-astra`, `gpt-6.2-sol`은 CLIProxyAPI alias 표의 `fork: true` 설정 덕분에 원래 이름 그대로도 받아들여진다. `forwardClientAuth`도 지정하지 않아 Claude OAuth 토큰이 전달되지 않고, 라우터가 주입하는 `x-api-key`만 CLIProxyAPI로 전달된다.
 
 ### 새 백엔드 추가
 

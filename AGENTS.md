@@ -20,7 +20,9 @@ Codex Proxy Router — HTTP proxy that routes AI API requests to different backe
 
 - `GET /admin/status` — Current backend status
 - `POST /admin/switch` — Switch backend (`{"backend":"minimax"}`)
-- `POST /admin/reload` — Reload config
+- `GET /admin/model-picker` — Claude Code `/model` picker settings built from backend models
+
+Config changes are read at startup only; restart the router to apply them.
 
 ## Important Rules
 

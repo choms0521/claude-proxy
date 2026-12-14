@@ -407,3 +407,28 @@ test('config.example.json lists GPT-6.1 Sol in the picker and forwards it unchan
   assert.equal(upstreams.gpt.received.length, 1)
   assert.equal(JSON.parse(upstreams.gpt.received[0].body).model, 'gpt-6.1-sol')
 })
+
+for (const [id, label] of [
+  ['gpt-6.3-astra', 'GPT-6.3 Astra'],
+  ['gpt-6.2-astra', 'GPT-6.2 Astra'],
+  ['gpt-6.2-sol', 'GPT-6.2 Sol'],
+]) {
+  test(`config.example.json lists ${label} in the picker and forwards it unchanged`, async () => {
+    const example = JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url), 'utf8'))
+    const models = example.backends.gpt.models
+    assert.equal(models.find((m) => m.id === id)?.label, label)
+
+    const { routerUrl, upstreams } = await setupRouter({ gpt: { models } })
+    const picker = buildModelPicker({
+      activeBackend: 'claude',
+      backends: { gpt: { name: 'GPT (CLIProxyAPI)', available: true, models } },
+    })
+    assert.ok(picker.modelPicker.options.some((o) => o.model === id && o.label === label))
+
+    const res = await send(routerUrl, '/v1/messages', { body: messageBody(id), headers: CLIENT_HEADERS })
+
+    assert.equal(res.status, 200)
+    assert.equal(upstreams.gpt.received.length, 1)
+    assert.equal(JSON.parse(upstreams.gpt.received[0].body).model, id)
+  })
+}
