@@ -102,17 +102,17 @@ EOF
 ```yaml
 oauth-model-alias:
   codex:
-    - name: "gpt-6-astra"
+    - name: "gpt-6.3-astra"
       alias: "claude-opus-5-5"
       fork: true
-    - name: "gpt-6-astra"
-      alias: "claude-fable-5-1"
+    - name: "gpt-6.3-astra"
+      alias: "claude-fable-5-2"
       fork: true
-    - name: "gpt-5.5"
-      alias: "claude-sonnet-5"
+    - name: "gpt-6.2-sol"
+      alias: "claude-sonnet-5-5"
       fork: true
-    - name: "gpt-5.5"
-      alias: "claude-haiku-4-5-20251001"
+    - name: "gpt-6.2-sol"
+      alias: "claude-haiku-5-5"
       fork: true
 ```
 
