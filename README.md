@@ -238,6 +238,21 @@ GPT·Gemini 모델을 고른 세션의 요청은 body의 `model`에 따라 해�
 
 `gpt` 백엔드(CLIProxyAPI 연동)는 `CLIPROXY_KEY` 환경변수가 설정되어 있어야 사용 가능하다. `CLIPROXY_BASE_URL`은 생략하면 `http://127.0.0.1:8317`을 기본값으로 쓴다. `modelMapping`을 지정하지 않으므로 Claude Code가 보내는 `claude-*` 모델 ID가 그대로 전달되며, 티어별 매핑은 CLIProxyAPI 쪽 alias 설정이 담당한다. `models`에 적은 `gpt-6.3-astra`, `gpt-6.2-sol`은 CLIProxyAPI alias 표의 `fork: true` 설정 덕분에 원래 이름 그대로도 받아들여진다. `forwardClientAuth`도 지정하지 않아 Claude OAuth 토큰이 전달되지 않고, 라우터가 주입하는 `x-api-key`만 CLIProxyAPI로 전달된다.
 
+### 새 모델을 config.json에 반영
+
+`config.json`은 git에서 제외된 파일이므로, 저장소를 갱신해도 `config.example.json`에 추가된 모델이 자동으로 반영되지 않는다. `/model` 목록에 새 모델이 보이지 않으면 저장소 루트에서 아래 명령을 실행한다. `gpt` 백엔드에 없는 모델만 목록 앞에 추가하고 기존 항목은 그대로 둔다.
+
+```bash
+updated="$(jq --slurpfile ex config.example.json '
+  [.backends.gpt.models[].id] as $ids
+  | .backends.gpt.models =
+      [$ex[0].backends.gpt.models[] | select(.id | IN($ids[]) | not)] + .backends.gpt.models
+' config.json)" && printf '%s\n' "$updated" > config.json
+docker restart claude-proxy-router
+```
+
+재시작하면 진행 중인 요청이 끊기고 활성 백엔드가 `config.json`의 기본값으로 돌아간다. 이미 실행 중인 Claude Code에는 새 목록이 보이지 않을 수 있으므로 `bin/claude-proxy`로 다시 실행한다.
+
 ### 새 백엔드 추가
 
 `config.json`의 `backends`에 항목 추가 후 Proxy 재시작:
